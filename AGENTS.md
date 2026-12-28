@@ -23,6 +23,7 @@
 ## 디렉터리 안내
 - `docs/architecture.md`: 아키텍처, 패턴, 계층, 네이밍 규칙
 - `docs/methodology.md`: 작업 순서, Git 규칙, 완료 기준
+- `docs/logging.md`: SLF4J·Log4j2 구현 및 운영 로그 보안 기준
 - `templates/`: 고객·팀 합의용 산출물 양식
 - `.agents/skills/create-feature/SKILL.md`: 새 기능 구현 절차
 - `backend/`: Spring Boot 백엔드 소스 (Java 21, Maven)
@@ -33,6 +34,7 @@
 ## 작업 유형별 참고
 - 새 기능: `.agents/skills/create-feature/SKILL.md`를 따른다.
 - 구조·패턴·네이밍 판단: `docs/architecture.md`를 읽는다.
+- 로그 구현·보안·필드 표준 판단: `docs/logging.md`를 읽는다.
 - UI·화면 스타일 판단: `docs/design-system.md`를 읽는다.
 - 프런트엔드 구현·폴더 구조 판단: `docs/frontend.md`를 읽는다.
 - DB·쿼리·스키마 작업: 먼저 `docs/db-overview.md`만 읽고, 해당 도메인 파일(`docs/db/<domain>.md`)만 추가로 연다. 전체 테이블을 한 번에 스캔하지 않는다.
