@@ -21,6 +21,7 @@ pipeline {
         BACKEND_DIRECTORY = 'backend'
         DEPLOYMENT_FILE = 'k8s/backend-deployment.yaml'
         DEPLOYMENT_NAME = 'ai-rule-spring-backend'
+        JENKINS_CONTAINER = 'local-jenkins'
         IMAGE_TAG = "${env.BUILD_NUMBER}-${env.GIT_COMMIT?.take(7) ?: 'local'}"
     }
 
@@ -43,9 +44,8 @@ pipeline {
             steps {
                 sh '''
                     docker run --rm \
-                        -v "$WORKSPACE:/workspace" \
-                        -w /workspace \
-                        -v "$HOME/.m2:/root/.m2" \
+                        --volumes-from "$JENKINS_CONTAINER" \
+                        -w "$WORKSPACE" \
                         "$MAVEN_IMAGE" \
                         mvn -f backend/pom.xml -B clean compile
                 '''
@@ -58,9 +58,8 @@ pipeline {
             steps {
                 sh '''
                     docker run --rm \
-                        -v "$WORKSPACE:/workspace" \
-                        -w /workspace \
-                        -v "$HOME/.m2:/root/.m2" \
+                        --volumes-from "$JENKINS_CONTAINER" \
+                        -w "$WORKSPACE" \
                         "$MAVEN_IMAGE" \
                         mvn -f backend/pom.xml -B test
                 '''
