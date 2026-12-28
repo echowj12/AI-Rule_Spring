@@ -25,7 +25,9 @@
 - `docs/methodology.md`: 작업 순서, Git 규칙, 완료 기준
 - `templates/`: 고객·팀 합의용 산출물 양식
 - `.agents/skills/create-feature/SKILL.md`: 새 기능 구현 절차
+- `.agents/skills/init-project/SKILL.md`: 새 프로젝트 초기 세팅 절차(프로젝트명·패키지명·DB명 일괄 치환)
 - `backend/`: Spring Boot 백엔드 소스 (Java 21, Maven)
+- `backend/pom.xml`: Spring Boot 3.4.13 · Java 21 · MyBatis · Flyway · MSSQL · springdoc 의존성 템플릿(`com.example.app`/`app` 자리표시자)
 - `backend/src/main/resources/application*.yml`: 공통·환경별(`loc`/`dev`/`prod`) Spring 설정 템플릿
 - `backend/src/main/resources/logback-spring.xml`: 프로필별 로그 포맷·롤링 설정
 - `backend/src/main/resources/mappers/`: MyBatis Mapper XML 및 SQL
@@ -35,6 +37,7 @@
 
 ## 작업 유형별 참고
 - 새 기능: `.agents/skills/create-feature/SKILL.md`를 따른다.
+- 새 프로젝트 초기 세팅: `.agents/skills/init-project/SKILL.md`를 따른다.
 - 구조·패턴·네이밍 판단: `docs/architecture.md`를 읽는다.
 - UI·화면 스타일 판단: `docs/design-system.md`를 읽는다.
 - 로깅·민감정보 마스킹·에러 응답 판단: `docs/logging.md`를 읽는다.
