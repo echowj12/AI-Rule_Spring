@@ -95,9 +95,10 @@ pipeline {
                             kubectl config use-context "$KUBE_CONTEXT"
                             kubectl set image "deployment/$DEPLOYMENT_NAME" \
                                 backend="${IMAGE_REPOSITORY}:test"
+                            PATCH_JSON=$(printf '{"spec":{"template":{"spec":{"containers":[{"name":"backend","image":"%s","imagePullPolicy":"Never"}]}}}}' "${IMAGE_REPOSITORY}:test")
                             kubectl patch "deployment/$DEPLOYMENT_NAME" \
                                 --type merge \
-                                --patch "{\"spec\":{\"template\":{\"spec\":{\"containers\":[{\"name\":\"backend\",\"image\":\"${IMAGE_REPOSITORY}:test\",\"imagePullPolicy\":\"Never\"}]}}}}"
+                                --patch "$PATCH_JSON"
                             kubectl rollout status "deployment/$DEPLOYMENT_NAME" --timeout=120s
                         '''
                     } else {
