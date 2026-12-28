@@ -73,6 +73,7 @@ pipeline {
                 sh '''
                     docker build \
                         --tag "$FULL_IMAGE_NAME" \
+                        --tag "$IMAGE_REPOSITORY:test" \
                         --tag "$IMAGE_REPOSITORY:latest" \
                         "$BACKEND_DIRECTORY"
                 '''
@@ -86,12 +87,19 @@ pipeline {
                 script {
                     if (params.DEPLOY_MODE == 'k8s') {
                         sh '''
+                            cp /var/jenkins_home/.kube/config /tmp/kubeconfig
+                            API_PORT=$(sed -n 's|.*server: https://127\.0\.0\.1:\([0-9]*\).*|\1|p' /tmp/kubeconfig | head -n 1)
+                            sed -i "s|https://127\.0\.0\.1:[0-9]*|https://host.docker.internal:${API_PORT}|" /tmp/kubeconfig
+                            sed -i '/certificate-authority-data:/d' /tmp/kubeconfig
+                            sed -i '/server:/a\    insecure-skip-tls-verify: true' /tmp/kubeconfig
+
+                            export KUBECONFIG=/tmp/kubeconfig
                             kubectl config use-context "$KUBE_CONTEXT"
                             kubectl set image "deployment/$DEPLOYMENT_NAME" \
-                                backend="$FULL_IMAGE_NAME"
+                                backend="${IMAGE_REPOSITORY}:test"
                             kubectl patch "deployment/$DEPLOYMENT_NAME" \
                                 --type merge \
-                                --patch '{"spec":{"template":{"spec":{"containers":[{"name":"backend","imagePullPolicy":"Never"}]}}}}'
+                                --patch "{\"spec\":{\"template\":{\"spec\":{\"containers\":[{\"name\":\"backend\",\"image\":\"${IMAGE_REPOSITORY}:test\",\"imagePullPolicy\":\"Never\"}]}}}}"
                             kubectl rollout status "deployment/$DEPLOYMENT_NAME" --timeout=120s
                         '''
                     } else {
