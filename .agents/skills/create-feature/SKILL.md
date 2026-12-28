@@ -14,9 +14,10 @@ description: 새 기능, API 추가, 화면 추가 요청을 요구사항 정리
    - DB·SQL·스키마가 걸리면 `docs/db-overview.md`를 먼저 읽고 해당 도메인 파일(`docs/db/<domain>.md`)만 추가로 연다. 소프트 삭제(`DEL_YN = 'N'`), 금액 `DECIMAL(18, 2)`, MyBatis Mapper XML의 `#{param}` 바인딩 및 Flyway 마이그레이션 규칙을 따른다.
    - UI·화면이 걸리면 `docs/design-system.md`를 읽고 CSS 색상 토큰, 간격·컴포넌트 규격, 금지 사항(Hex 하드코딩 금지, 핵심 Primary 액션 1개, 모바일 375px 가로 오버플로 금지)을 따른다.
    - 프런트엔드 구현·폴더 구조가 걸리면 `docs/frontend.md`를 읽고 확정 스택(`React`+`Vite`+`TypeScript`, `TanStack Query`+`Axios`, `Zustand`, `React Hook Form`+`Zod`), 기능별 폴더(`src/features/<domain>/`), 호출 규칙(`Page → Hook → api/*.ts`, 컴포넌트 내 직접 `axios`/`fetch` 금지)을 따른다.
+   - 로깅·민감정보 마스킹·환경별 설정이 걸리면 `docs/logging.md`와 `docs/environments.md`를 읽고 공통 로그 포맷, 마스킹 대상, `loc`/`dev`/`prod` 설정 차이를 확인한다.
 5. **구현한다.** 작은 변경 단위로 구현하고 합의된 패턴과 명령만 사용한다. 요청하지 않은 의존성·패턴·스키마 변경을 추가하지 않는다. 백엔드는 합의된 `Controller → Service → Mapper` 흐름을 따른다. 제어문·조건문은 `docs/architecture.md`의 `가독성·제어문 표준`대로 평이한 `for`·`if` 블록으로 쓰고, 중첩 삼항·한 줄 조건문·복잡한 스트림·축약 변수명·3단 이상 중첩·커스텀 어노테이션 뒤에 숨긴 업무 흐름을 쓰지 않는다.
 6. **테스트한다.** 기능의 성공·실패·경계 동작을 확인하는 테스트를 작성하거나 갱신하고, 백엔드는 `mvn -f backend/pom.xml test`, 프런트엔드는 설정된 관련 테스트를 실행한다.
-7. **검증하고 보고한다.** 관련 빌드/정적 분석 등 설정된 검증을 실행한다. 리뷰 체크리스트로 제어문 가독성(중첩 삼항·한 줄 조건문·복잡한 스트림 연산·축약 변수명·3단 이상 중첩·커스텀 어노테이션 남발 없음)을 점검하고, 프런트엔드 변경이면 `cd frontend && npm run lint`, `npm run build`, 모바일 375px 가로 오버플로 없음을 확인한다. 보고 전에 해당되는 문서를 확인했는지 점검한다(DB·SQL·스키마 변경 → `docs/db-overview.md`와 해당 `docs/db/<domain>.md`, UI·화면 변경 → `docs/design-system.md`, 프런트엔드 구조·호출 변경 → `docs/frontend.md`). 변경 파일, 실행한 명령과 결과, 미실행 항목 및 남은 TBD를 간결히 정리한다.
+7. **검증하고 보고한다.** 관련 빌드/정적 분석 등 설정된 검증을 실행한다. 리뷰 체크리스트로 제어문 가독성(중첩 삼항·한 줄 조건문·복잡한 스트림 연산·축약 변수명·3단 이상 중첩·커스텀 어노테이션 남발 없음)과 모든 함수·메서드 위 한국어 2~3줄 주석 작성 여부, 로깅 포맷·민감정보 마스킹·환경별 설정(`loc`/`dev`/`prod`) 준수 여부를 점검하고, 프런트엔드 변경이면 `cd frontend && npm run lint`, `npm run build`, 모바일 375px 가로 오버플로 없음을 확인한다. 보고 전에 해당되는 문서를 확인했는지 점검한다(DB·SQL·스키마 변경 → `docs/db-overview.md`와 해당 `docs/db/<domain>.md`, UI·화면 변경 → `docs/design-system.md`, 프런트엔드 구조·호출 변경 → `docs/frontend.md`, 로깅·환경 설정 변경 → `docs/logging.md`·`docs/environments.md`). 변경 파일, 실행한 명령과 결과, 미실행 항목 및 남은 TBD를 간결히 정리한다.
 
 ## 미정 정보 처리
 - 명령, 브랜치/커밋 형식, 계층의 구체 책임은 문서에 값이 정해져 있을 때만 적용한다.

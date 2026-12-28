@@ -1,0 +1,51 @@
+# 공통 설정 — 모든 프로필(loc/dev/prod)에 적용된다.
+# 비밀값·실제 IP·도메인은 이 파일에 쓰지 않고 환경변수(.env 또는 CI/CD Secrets)로 주입한다.
+# 환경별 차이는 application-loc.yml / application-dev.yml / application-prod.yml 과 docs/environments.md 를 따른다.
+
+spring:
+  application:
+    name: ${APP_NAME:app}
+  profiles:
+    default: loc
+  datasource:
+    driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+    url: jdbc:sqlserver://${DB_HOST:localhost}:${DB_PORT:1433};databaseName=${DB_NAME:change-me};encrypt=true;trustServerCertificate=${DB_TRUST_SERVER_CERTIFICATE:true}
+    username: ${DB_USER:change-me}
+    password: ${DB_PASSWORD:change-me}
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+    validate-on-migrate: true
+    clean-disabled: true
+  jackson:
+    default-property-inclusion: non_null
+    time-zone: Asia/Seoul
+    serialization:
+      write-dates-as-timestamps: false
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 20MB
+
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+    include-exception: false
+    whitelabel:
+      enabled: false
+
+mybatis:
+  mapper-locations: classpath:mappers/**/*.xml
+  type-aliases-package: ${MYBATIS_TYPE_ALIASES_PACKAGE:com.example.app.domain}
+  configuration:
+    map-underscore-to-camel-case: true
+    default-fetch-size: 100
+    default-statement-timeout: 30
+
+logging:
+  file:
+    path: ${LOG_DIR:./logs}

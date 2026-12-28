@@ -1,0 +1,28 @@
+# 환경변수·비밀값 (예시 파일만 커밋한다)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# 로그
+*.log
+logs/
+backend/logs/
+
+# Java / Maven
+backend/target/
+*.class
+
+# Node / Vite
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+npm-debug.log*
+yarn-error.log*
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

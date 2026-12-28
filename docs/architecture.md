@@ -2,14 +2,15 @@
 
 ## 확정된 방향
 - 프런트엔드: React
-- 백엔드: Java 21 + Spring Boot (세부 버전은 `[TBD: Spring Boot 버전]`)
+- 백엔드: Java 21 + Spring Boot 3.4.x (프로젝트 착수 시 확정)
 - 빌드 도구: Maven
 - 데이터 접근: MyBatis
 - 스키마·인덱스 변경 이력: Flyway SQL 마이그레이션
 - 데이터베이스: MSSQL
 - 전체 설계 패턴: 프런트엔드·백엔드 분리형 MVC
 - 프런트엔드는 Spring Boot REST API와 연동한다.
-- Spring Boot와 MSSQL은 MyBatis Mapper를 통해 연동한다. JDBC 드라이버 및 각 라이브러리 버전은 `[TBD: 의존성 버전]`으로 둔다.
+- Spring Boot와 MSSQL은 MyBatis Mapper를 통해 연동한다. JDBC 드라이버 및 각 라이브러리 버전은 `pom.xml` 버전 고정(Spring Boot parent 기준)을 따른다.
+- 로깅·민감정보 마스킹·에러 응답은 `docs/logging.md`, 환경별 설정(`loc`/`dev`/`prod`)·CI/CD는 `docs/environments.md`를 따른다.
 - MyBatis SQL은 Mapper XML에 작성하고 `#{param}` 바인딩을 사용한다. 문자열 결합으로 SQL을 만들지 않으며 `${...}` 치환은 사용하지 않는다.
 
 ## 디자인 패턴

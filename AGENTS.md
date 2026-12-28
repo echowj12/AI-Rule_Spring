@@ -11,7 +11,7 @@
 
 ## 확정된 기술 방향
 - 프런트엔드: React
-- 백엔드: Java 21, Spring Boot (세부 버전은 `[TBD: Spring Boot 버전]`)
+- 백엔드: Java 21, Spring Boot 3.4.x (Java 21 LTS 호환, 프로젝트별로 변경 가능하며 버전은 `pom.xml`에서 고정)
 - 빌드 도구: Maven
 - 데이터 접근: MyBatis
 - 스키마 마이그레이션: Flyway
@@ -26,14 +26,19 @@
 - `templates/`: 고객·팀 합의용 산출물 양식
 - `.agents/skills/create-feature/SKILL.md`: 새 기능 구현 절차
 - `backend/`: Spring Boot 백엔드 소스 (Java 21, Maven)
+- `backend/src/main/resources/application*.yml`: 공통·환경별(`loc`/`dev`/`prod`) Spring 설정 템플릿
+- `backend/src/main/resources/logback-spring.xml`: 프로필별 로그 포맷·롤링 설정
 - `backend/src/main/resources/mappers/`: MyBatis Mapper XML 및 SQL
 - `backend/src/main/resources/db/migration/`: Flyway SQL 마이그레이션
+- `.env.example`: 환경변수 예시(placeholder만). 실제 비밀값은 `.env` 또는 CI/CD Secrets에만 둔다.
 - `frontend/`: React + Vite 프런트엔드 소스
 
 ## 작업 유형별 참고
 - 새 기능: `.agents/skills/create-feature/SKILL.md`를 따른다.
 - 구조·패턴·네이밍 판단: `docs/architecture.md`를 읽는다.
 - UI·화면 스타일 판단: `docs/design-system.md`를 읽는다.
+- 로깅·민감정보 마스킹·에러 응답 판단: `docs/logging.md`를 읽는다.
+- 환경별 설정(`loc`/`dev`/`prod`)·CI/CD·배포 판단: `docs/environments.md`를 읽는다.
 - 프런트엔드 구현·폴더 구조 판단: `docs/frontend.md`를 읽는다.
 - DB·쿼리·스키마 작업: 먼저 `docs/db-overview.md`만 읽고, 해당 도메인 파일(`docs/db/<domain>.md`)만 추가로 연다. 전체 테이블을 한 번에 스캔하지 않는다.
 - 작업 순서·브랜치·완료 판단: `docs/methodology.md`를 읽는다.

@@ -1,0 +1,43 @@
+# 개발자 로컬(loc) 설정 — spring.profiles.default: loc 이므로 별도 지정 없이 이 프로필이 적용된다.
+# 로컬 DB·개인 계정 값은 환경변수 또는 이 프로필 실행 환경에서만 넣는다.
+
+logging:
+  level:
+    root: INFO
+    com.example.app: DEBUG
+    org.mybatis: DEBUG
+    org.springframework.jdbc: INFO
+
+spring:
+  datasource:
+    hikari:
+      pool-name: ${spring.application.name}-loc-pool
+      maximum-pool-size: 5
+      minimum-idle: 2
+      connection-timeout: 10000
+      max-lifetime: 1800000
+  flyway:
+    clean-disabled: true
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+server:
+  error:
+    include-message: always
+    include-stacktrace: on_param
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        secure: false
+        same-site: lax
+
+# 애플리케이션 코드에서 읽는 사용자 정의 키(예: @Value("${app.cors.allowed-origins}"))
+app:
+  cors:
+    # 쉼표 구분. 로컬 Vite 개발 서버 주소만 허용한다.
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  프로필별 로그 설정
+  - loc: 콘솔만 출력
+  - dev / prod: 콘솔 + 일별·용량 기준 롤링 파일(${LOG_DIR}/app.log)
+  - 공통 로그 포맷: [시간][레벨][traceId][userId][logger] 메시지
+    (MDC 에 값이 없으면 기본값 "-" 로 표시된다. 기본값 지정 문법은 아래 LOG_PATTERN 참고)
+  - 레벨 조정은 application-loc/dev/prod.yml 의 logging.level.* 로 한다(문서: docs/logging.md).
+-->
+<configuration scan="false">
+
+    <!-- 로그 디렉터리: application.yml 의 logging.file.path(${LOG_DIR:./logs}) 를 따른다. -->
+    <springProperty scope="context" name="LOG_DIR" source="logging.file.path" defaultValue="./logs"/>
+
+    <property name="LOG_PATTERN"
+              value="[%d{yyyy-MM-dd HH:mm:ss.SSS}][%-5level][%X{traceId:--}][%X{userId:--}][%logger{36}] %msg%n%ex"/>
+    <property name="LOG_CHARSET" value="UTF-8"/>
+
+    <!-- loc: 콘솔만 -->
+    <springProfile name="loc">
+        <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder>
+                <pattern>${LOG_PATTERN}</pattern>
+                <charset>${LOG_CHARSET}</charset>
+            </encoder>
+        </appender>
+
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+    </springProfile>
+
+    <!-- dev / prod: 콘솔 + 롤링 파일 -->
+    <springProfile name="dev | prod">
+        <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder>
+                <pattern>${LOG_PATTERN}</pattern>
+                <charset>${LOG_CHARSET}</charset>
+            </encoder>
+        </appender>
+
+        <appender name="ROLLING_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+            <file>${LOG_DIR}/app.log</file>
+            <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+                <fileNamePattern>${LOG_DIR}/app.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+                <maxFileSize>100MB</maxFileSize>
+                <maxHistory>30</maxHistory>
+                <totalSizeCap>3GB</totalSizeCap>
+            </rollingPolicy>
+            <encoder>
+                <pattern>${LOG_PATTERN}</pattern>
+                <charset>${LOG_CHARSET}</charset>
+            </encoder>
+        </appender>
+
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="ROLLING_FILE"/>
+        </root>
+    </springProfile>
+
+</configuration>

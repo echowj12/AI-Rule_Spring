@@ -1,0 +1,45 @@
+# 개발 서버(dev) 설정 — DB 접속 정보·허용 Origin 은 환경변수로만 주입한다(값을 비워 두면 기동 실패).
+
+logging:
+  level:
+    root: INFO
+    com.example.app: DEBUG
+    org.mybatis: INFO
+    org.springframework.jdbc: INFO
+
+spring:
+  datasource:
+    url: jdbc:sqlserver://${DB_HOST}:${DB_PORT:1433};databaseName=${DB_NAME};encrypt=true;trustServerCertificate=${DB_TRUST_SERVER_CERTIFICATE:false}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari:
+      pool-name: ${spring.application.name}-dev-pool
+      maximum-pool-size: 10
+      minimum-idle: 5
+      connection-timeout: 30000
+      max-lifetime: 1800000
+  flyway:
+    clean-disabled: true
+    validate-on-migrate: true
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+server:
+  error:
+    include-message: always
+    include-stacktrace: never
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        secure: true
+        same-site: lax
+
+app:
+  cors:
+    # 개발 프런트 도메인만 허용한다(환경변수 필수, 와일드카드 * 금지).
+    allowed-origins: ${CORS_ALLOWED_ORIGINS}
