@@ -1,0 +1,22 @@
+:root {
+  /* 표면 */
+  --canvas: #FAFAFA;       /* 페이지 배경 */
+  --surface: #FFFFFF;      /* 카드·패널 표면 */
+  --border: #E4E4E7;       /* 1px 중성 보더 */
+
+  /* 텍스트 */
+  --fg: #09090B;           /* 제목·본문 */
+  --muted: #71717A;        /* 보조 설명·캡션 */
+
+  /* 브랜드 (고객사 CI 교체 지점) */
+  --primary: #256EF4;
+  --primary-fg: #FFFFFF;   /* --primary 위 텍스트 */
+  --primary-hover: #1D4ED8;
+  --primary-soft: #ECF2FE; /* 옅은 브랜드 배경 */
+
+  /* 상태 */
+  --danger: #DC2626;       /* 위험 액션(삭제 등)·Danger 버튼 */
+  --ok: #047857;           /* 성공·완료 */
+  --wait: #B45309;         /* 대기·진행 중 */
+  --err: #B91C1C;          /* 실패·오류 */
+}
