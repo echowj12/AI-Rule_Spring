@@ -88,12 +88,10 @@ pipeline {
                     if (params.DEPLOY_MODE == 'k8s') {
                         sh '''
                             cp /var/jenkins_home/.kube/config /tmp/kubeconfig
-                            API_PORT=$(sed -n 's|.*server: https://127\.0\.0\.1:\([0-9]*\).*|\1|p' /tmp/kubeconfig | head -n 1)
-                            sed -i "s|https://127\.0\.0\.1:[0-9]*|https://host.docker.internal:${API_PORT}|" /tmp/kubeconfig
-                            sed -i '/certificate-authority-data:/d' /tmp/kubeconfig
-                            sed -i '/server:/a\    insecure-skip-tls-verify: true' /tmp/kubeconfig
-
+                            API_PORT=$(awk '/server:/ { split($0, parts, ":") ; print parts[length(parts)] }' /tmp/kubeconfig | tr -d '[:space:]' | head -n 1)
                             export KUBECONFIG=/tmp/kubeconfig
+                            kubectl config set-cluster "$KUBE_CONTEXT" --server="https://host.docker.internal:${API_PORT}" --insecure-skip-tls-verify=true
+
                             kubectl config use-context "$KUBE_CONTEXT"
                             kubectl set image "deployment/$DEPLOYMENT_NAME" \
                                 backend="${IMAGE_REPOSITORY}:test"
