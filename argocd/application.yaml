@@ -1,0 +1,33 @@
+# ArgoCD Application — AI-Rule_Spring 백엔드 GitOps 배포
+# [DevOps] 데브옵스 담당자가 클러스터에 한 번 등록해 두는 앱 선언서.
+# ArgoCD는 이 파일이 아니라 Git 저장소(practice/cicd 브랜치의 k8s/)를 감시하고,
+# Git과 클러스터가 다르면 OutOfSync, 같으면 Synced로 표시한다.
+#
+# 2026-12-31 로컬 실습에서는 ArgoCD 웹 UI(+ NEW APP)로 같은 값의 앱을 만들었다.
+# 그때 앱 이름을 실수로 ai-rule-spirng-backend 로 입력했으나 동작에는 영향이 없었고,
+# Git에 남기는 이 선언서에서는 ai-rule-spring-backend 로 표준화했다.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ai-rule-spring-backend
+  namespace: argocd
+spec:
+  project: default
+  source:
+    # AI-Rule_Spring은 현재 PUBLIC 저장소라 별도 인증 없이 읽는다.
+    # PRIVATE으로 전환하면 ArgoCD Settings -> Repositories에 자격 증명을 등록해야 한다.
+    repoURL: https://github.com/echowj12/AI-Rule_Spring.git
+    targetRevision: practice/cicd
+    path: k8s # backend-deployment.yaml, backend-service.yaml, backend-ingress.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: default
+  # syncPolicy를 쓰지 않으면 Manual 동기화가 기본이다.
+  # 2026-12-31 실습도 Manual로 두고, REFRESH로 OutOfSync를 확인한 뒤
+  # DIFF를 검토하고 SYNC를 눌러 반영했다. (운영 prod의 일반적인 방식)
+  #
+  # dev 환경에서는 아래처럼 자동 동기화를 켠다.
+  # syncPolicy:
+  #   automated:
+  #     prune: true # Git에서 지운 리소스는 클러스터에서도 삭제
+  #     selfHeal: true # 클러스터를 직접 고쳐도 Git 기준으로 되돌림
