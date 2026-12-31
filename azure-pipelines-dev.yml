@@ -63,7 +63,7 @@ stages:
             displayName: '[개발 PM] DEPLOY_IMAGE_TAG 출력'
 
   # ---------------------------------------------------------------------------
-  # 2. Deploy_Dev — dev 환경에 배포 (Azure DevOps Environments 'dev')
+  # 2. Deploy_Dev — dev 네임스페이스에 배포 (Azure DevOps Environments 'Dev_Spring')
   # ---------------------------------------------------------------------------
   - stage: Deploy_Dev
     displayName: '2. Deploy_Dev — dev 네임스페이스 배포'
@@ -72,8 +72,9 @@ stages:
     jobs:
       - deployment: DeployDev
         displayName: 'Deploy to dev'
-        # [DevOps] Environments에 'dev'를 만들어 두면 배포 이력이 화면에 남는다.
-        environment: 'dev'
+        # [DevOps] Environments에 'Dev_Spring'을 만들어 두면 배포 이력이 화면에 남는다.
+        #          (Environment 이름은 대소문자·밑줄까지 정확히 'Dev_Spring')
+        environment: 'Dev_Spring'
         strategy:
           runOnce:
             deploy:

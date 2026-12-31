@@ -8,7 +8,7 @@
 #   dev에서 검증한 물건과 다른 이미지가 올라갈 수 있다. → Build once, Deploy many.
 #
 # [DevOps] 수동 승인 게이트
-#   Azure DevOps → Pipelines → Environments → prod → Approvals and checks → Approvals
+#   Azure DevOps → Pipelines → Environments → Prod_Spring → Approvals and checks → Approvals
 #   에 승인자(PM·팀장·DevOps)를 넣어 두면, 이 stage는 시작 전에 멈춰
 #   "Review → Approve" 버튼을 눌렀을 때만 배포가 진행된다.
 #
@@ -35,15 +35,17 @@ variables:
 
 stages:
   # ---------------------------------------------------------------------------
-  # Deploy_Prod — prod 환경에 승격 배포 (Approvals 걸린 Environment 'prod')
+  # Deploy_Prod — prod 네임스페이스에 승격 배포 (Approvals 걸린 Environment 'Prod_Spring')
   # ---------------------------------------------------------------------------
   - stage: Deploy_Prod
     displayName: 'Deploy_Prod — 운영 네임스페이스 승격 배포'
     jobs:
       - deployment: DeployProd
         displayName: 'Deploy to prod (manual approval)'
-        # [DevOps] 'prod' Environment에 Approvals를 걸어 두면 여기서 승인 버튼을 기다린다.
-        environment: 'prod'
+        # [DevOps] 'Prod_Spring' Environment에 Approvals를 걸어 두면 여기서 승인 버튼을 기다린다.
+        #          (Environment 이름은 대소문자·밑줄까지 정확히 'Prod_Spring',
+        #           K8s 네임스페이스는 소문자 'prod' 그대로)
+        environment: 'Prod_Spring'
         strategy:
           runOnce:
             deploy:
