@@ -53,6 +53,16 @@ stages:
               docker images "$(imageName)"
             displayName: '[DevOps] Docker 이미지 빌드'
 
+          # [K8s] Docker Desktop의 kind 노드(desktop-control-plane)는 자체 containerd를 쓰기 때문에
+          #       호스트 Docker에 빌드한 이미지가 자동으로 보이지 않아 Pod가 ErrImageNeverPull 로 뜬다.
+          #       (imagePullPolicy: Never 인 Deployment를 쓰는 dev 네임스페이스 해당)
+          #       빌드 직후 이미지를 저장해 노드 containerd의 k8s.io 네임스페이스로 직접 적재한다.
+          #       ※ 실무(운영)에서는 이 단계가 Harbor/ACR/ECR 레지스트리로의 docker push 로 대체된다.
+          - script: |
+              set -eo pipefail
+              docker save $(imageName):$(imageTag) | docker exec -i desktop-control-plane ctr -n k8s.io images import -
+            displayName: '[K8s] 로컬 노드(containerd)로 이미지 적재 (실무: Harbor/ACR push)'
+
           # [개발 PM] 운영 승격은 재빌드 없이 "이 태그"를 그대로 올린다.
           #            로그의 DEPLOY_IMAGE_TAG=... 줄을 복사해 prod 파이프라인 imageTag에 넣는다.
           - script: |
