@@ -1,0 +1,125 @@
+# =============================================================================
+# Azure DevOps · 개발(dev) 파이프라인
+# 파일: azure-pipelines-dev.yml  (echowj12/AI-Rule_Spring · practice/cicd)
+#
+# [DevOps] 개발 라인: 소스 → Docker 이미지 빌드 → dev 네임스페이스 배포
+# [K8s]    dev 네임스페이스에는 Deployment만 배포한다.
+#          Service(NodePort 30080)·Ingress(/api)는 default 네임스페이스가 이미 소유.
+# [개발 PM] 빌드 로그 끝에 찍히는 DEPLOY_IMAGE_TAG를 복사해 운영(prod) 승격에 넘긴다.
+#
+# 실행: 수동 실행 전용(trigger: none). Azure DevOps → Pipelines → Run pipeline.
+# =============================================================================
+
+# [DevOps] 연습 단계에서는 수동 실행만 한다.
+# develop 브랜치 push 시 자동 빌드·개발 배포를 켜고 싶을 때 아래 주석을 해제한다.
+trigger: none
+# trigger:
+#   branches:
+#     include:
+#       - develop
+
+# [DevOps] 노트북(macOS Apple Silicon)에 붙인 Self-hosted Agent 풀
+pool:
+  name: 'Default'
+
+variables:
+  # [DevOps] Jenkinsfile의 IMAGE_REPOSITORY와 같은 로컬 Docker 이미지 이름
+  imageName: 'ai-rule-spring-backend'
+  # [K8s] 빌드 번호마다 다른 개발 태그 → 어느 빌드의 이미지인지 추적 가능
+  imageTag: 'dev-$(Build.BuildId)'
+  # [K8s] 배포 대상 네임스페이스 (default의 NodePort 30080·Ingress와 겹치지 않게 분리)
+  targetNamespace: 'dev'
+
+stages:
+  # ---------------------------------------------------------------------------
+  # 1. Build — 저장소의 backend/Dockerfile(멀티스테이지 Maven)로 이미지를 만든다.
+  # ---------------------------------------------------------------------------
+  - stage: Build
+    displayName: '1. Build — Docker 이미지 빌드'
+    jobs:
+      - job: BuildImage
+        displayName: 'Docker build ($(imageName):$(imageTag))'
+        steps:
+          - checkout: self
+
+          # [DevOps] Jenkinsfile의 "4. Docker Build"와 동일한 방식
+          #   - 빌드 컨텍스트: backend/ (그 안의 Dockerfile 사용)
+          #   - Dockerfile의 1단계(maven:3.9.12-eclipse-temurin-21)가 mvn package까지 수행
+          #   - 결과 이미지는 노트북 Docker Desktop에 $(imageName):$(imageTag) 로 남는다.
+          - script: |
+              set -e
+              echo "[DevOps] docker build $(imageName):$(imageTag) (context: backend/)"
+              docker build --tag "$(imageName):$(imageTag)" backend
+              docker images "$(imageName)"
+            displayName: '[DevOps] Docker 이미지 빌드'
+
+          # [개발 PM] 운영 승격은 재빌드 없이 "이 태그"를 그대로 올린다.
+          #            로그의 DEPLOY_IMAGE_TAG=... 줄을 복사해 prod 파이프라인 imageTag에 넣는다.
+          - script: |
+              echo "============================================================"
+              echo " DEPLOY_IMAGE_TAG=$(imageTag)"
+              echo " 위 태그를 운영(prod) 승격 파이프라인의 imageTag에 입력하세요."
+              echo "============================================================"
+            displayName: '[개발 PM] DEPLOY_IMAGE_TAG 출력'
+
+  # ---------------------------------------------------------------------------
+  # 2. Deploy_Dev — dev 환경에 배포 (Azure DevOps Environments 'dev')
+  # ---------------------------------------------------------------------------
+  - stage: Deploy_Dev
+    displayName: '2. Deploy_Dev — dev 네임스페이스 배포'
+    dependsOn: Build
+    condition: succeeded()
+    jobs:
+      - deployment: DeployDev
+        displayName: 'Deploy to dev'
+        # [DevOps] Environments에 'dev'를 만들어 두면 배포 이력이 화면에 남는다.
+        environment: 'dev'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+
+                # [K8s] 에이전트가 노트북에서 직접 돌기 때문에 Jenkins(도커 컨테이너)처럼
+                #       host.docker.internal 우회가 필요 없다.
+                #       노트북 기본 kubeconfig(Docker Desktop 컨텍스트)를 그대로 사용한다.
+                - script: |
+                    set -e
+                    echo "[K8s] kubectl context: $(kubectl config current-context)"
+                    kubectl get nodes
+                  displayName: '[K8s] kubectl 연결 확인 (Docker Desktop)'
+
+                # [K8s] dev 네임스페이스가 없으면 만들고, 있으면 그대로 둔다.
+                - script: |
+                    set -e
+                    kubectl create namespace $(targetNamespace) --dry-run=client -o yaml | kubectl apply -f -
+                  displayName: '[K8s] 네임스페이스 $(targetNamespace) 생성(없을 때만)'
+
+                # [K8s] Deployment만 적용한다.
+                #       k8s/backend-service.yaml(NodePort 30080)과
+                #       k8s/backend-ingress.yaml(/api)은 default가 이미 쓰고 있으므로
+                #       dev 네임스페이스에 다시 만들지 않는다.
+                - script: |
+                    set -e
+                    kubectl apply -f k8s/backend-deployment.yaml -n $(targetNamespace)
+                  displayName: '[K8s] Deployment 적용 (Service/Ingress 제외)'
+
+                # [K8s] 컨테이너 이름 'backend'는 k8s/backend-deployment.yaml의
+                #       spec.template.spec.containers[0].name 과 정확히 같다.
+                - script: |
+                    set -e
+                    kubectl set image deployment/ai-rule-spring-backend \
+                      backend=$(imageName):$(imageTag) \
+                      -n $(targetNamespace)
+                  displayName: '[K8s] 이미지 $(imageName):$(imageTag) 로 갱신'
+
+                # [K8s] 새 Pod가 readinessProbe(/api/v1/health)를 통과할 때까지 기다린다.
+                - script: |
+                    set -e
+                    kubectl rollout status deployment/ai-rule-spring-backend \
+                      -n $(targetNamespace) --timeout=180s
+                  displayName: '[K8s] 롤아웃 완료 대기 (180초)'
+
+                - script: |
+                    kubectl get pods -n $(targetNamespace) -o wide
+                  displayName: '[K8s] Pod 상태 확인'

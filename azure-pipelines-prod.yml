@@ -1,0 +1,108 @@
+# =============================================================================
+# Azure DevOps · 운영(prod) 파이프라인 — 승격(Promote) 전용
+# 파일: azure-pipelines-prod.yml  (echowj12/AI-Rule_Spring · practice/cicd)
+#
+# [DevOps] 왜 prod는 소스로 다시 빌드하지 않는가?
+#   dev에서 검증한 "바로 그 이미지 태그"를 운영에 그대로 올린다(이미지 승격).
+#   같은 소스라도 다시 빌드하면 베이스 이미지·의존성·빌드 시점이 달라져
+#   dev에서 검증한 물건과 다른 이미지가 올라갈 수 있다. → Build once, Deploy many.
+#
+# [DevOps] 수동 승인 게이트
+#   Azure DevOps → Pipelines → Environments → prod → Approvals and checks → Approvals
+#   에 승인자(PM·팀장·DevOps)를 넣어 두면, 이 stage는 시작 전에 멈춰
+#   "Review → Approve" 버튼을 눌렀을 때만 배포가 진행된다.
+#
+# 실행: 수동 실행 전용(trigger: none). Run pipeline에서 imageTag를 입력해 실행.
+# =============================================================================
+
+trigger: none
+
+parameters:
+  - name: imageTag
+    displayName: '승격할 이미지 태그 (예: dev-1 또는 test)'
+    type: string
+    default: 'test'
+
+# [DevOps] 노트북(macOS Apple Silicon)에 붙인 Self-hosted Agent 풀
+pool:
+  name: 'Default'
+
+variables:
+  # [DevOps] dev 파이프라인과 같은 로컬 Docker 이미지 이름 (재빌드 없이 이 태그를 승격)
+  imageName: 'ai-rule-spring-backend'
+  # [K8s] 운영 네임스페이스 (default의 NodePort 30080·Ingress와 분리)
+  targetNamespace: 'prod'
+
+stages:
+  # ---------------------------------------------------------------------------
+  # Deploy_Prod — prod 환경에 승격 배포 (Approvals 걸린 Environment 'prod')
+  # ---------------------------------------------------------------------------
+  - stage: Deploy_Prod
+    displayName: 'Deploy_Prod — 운영 네임스페이스 승격 배포'
+    jobs:
+      - deployment: DeployProd
+        displayName: 'Deploy to prod (manual approval)'
+        # [DevOps] 'prod' Environment에 Approvals를 걸어 두면 여기서 승인 버튼을 기다린다.
+        environment: 'prod'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+
+                # [DevOps] 재빌드 없이, 지정한 태그를 그대로 승격한다는 배너
+                - script: |
+                    echo "============================================================"
+                    echo " Promoting $(imageName):${{ parameters.imageTag }} -> namespace $(targetNamespace)"
+                    echo " 재빌드 없이 dev에서 검증된 로컬 이미지 태그를 그대로 승격합니다."
+                    echo "============================================================"
+                  displayName: '[DevOps] 승격 배너 출력 (재빌드 없음)'
+
+                # [DevOps] 승격 전에 노트북 Docker에 그 태그가 실제로 있는지 확인한다.
+                #          prod는 빌드하지 않으므로, 없는 태그면 여기서 즉시 실패시킨다.
+                - script: |
+                    set -e
+                    docker image inspect "$(imageName):${{ parameters.imageTag }}" > /dev/null
+                    echo "[DevOps] 로컬 이미지 확인 OK: $(imageName):${{ parameters.imageTag }}"
+                  displayName: '[DevOps] 승격 대상 이미지 존재 확인'
+
+                # [K8s] 에이전트가 노트북에서 직접 돌기 때문에 기본 kubeconfig(Docker Desktop)를
+                #       그대로 사용한다 (Jenkins 컨테이너 시절의 우회 불필요).
+                - script: |
+                    set -e
+                    echo "[K8s] kubectl context: $(kubectl config current-context)"
+                    kubectl get nodes
+                  displayName: '[K8s] kubectl 연결 확인 (Docker Desktop)'
+
+                # [K8s] prod 네임스페이스가 없으면 만들고, 있으면 그대로 둔다.
+                - script: |
+                    set -e
+                    kubectl create namespace $(targetNamespace) --dry-run=client -o yaml | kubectl apply -f -
+                  displayName: '[K8s] 네임스페이스 $(targetNamespace) 생성(없을 때만)'
+
+                # [K8s] Deployment만 적용한다.
+                #       Service(NodePort 30080)·Ingress(/api)는 default가 소유하므로
+                #       default도 prod도 이 두 파일은 건드리지 않는다.
+                - script: |
+                    set -e
+                    kubectl apply -f k8s/backend-deployment.yaml -n $(targetNamespace)
+                  displayName: '[K8s] Deployment 적용 (Service/Ingress 제외)'
+
+                # [K8s] 컨테이너 이름 'backend'는 k8s/backend-deployment.yaml과 정확히 일치
+                - script: |
+                    set -e
+                    kubectl set image deployment/ai-rule-spring-backend \
+                      backend=$(imageName):${{ parameters.imageTag }} \
+                      -n $(targetNamespace)
+                  displayName: '[K8s] 이미지 $(imageName):${{ parameters.imageTag }} 로 갱신'
+
+                # [K8s] 새 Pod가 readinessProbe(/api/v1/health)를 통과할 때까지 기다린다.
+                - script: |
+                    set -e
+                    kubectl rollout status deployment/ai-rule-spring-backend \
+                      -n $(targetNamespace) --timeout=180s
+                  displayName: '[K8s] 롤아웃 완료 대기 (180초)'
+
+                - script: |
+                    kubectl get pods -n $(targetNamespace) -o wide
+                  displayName: '[K8s] Pod 상태 확인'
